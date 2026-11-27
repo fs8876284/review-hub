@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReviewHub · 数据驱动测评台</title>
+<meta name="description" content="一套数据驱动的产品测评展示模板：卡片墙、多维评分、筛选对比，内容全部由 JSON 驱动。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 21l4-10 3 7 2-4 5 7' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="assets/css/style.css" />
+<script>
+  /* 在首次绘制前定主题，避免深浅色闪烁 */
+  try {
+    var savedTheme = localStorage.getItem('rh-theme');
+    document.documentElement.dataset.theme =
+      savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  } catch (e) {}
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="20" height="20"><path d="M6 22l5.5-13L16 18l2.5-5L26 22" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-name" id="brandName">ReviewHub</span>
+    </a>
+
+    <nav class="nav">
+      <a href="#grid">全部条目</a>
+      <a href="#method">测评方法</a>
+      <a href="#about">关于</a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle" type="button" title="切换深浅色" aria-label="切换深浅色">
+        <svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M20 14.2A8.4 8.4 0 019.8 4 8.6 8.6 0 1020 14.2z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow" id="heroEyebrow">独立测评 · 权重公开</p>
+      <h1 id="heroTitle">同一套标准，把好产品挑出来</h1>
+      <p class="lede" id="heroLede">每一家都按相同的维度打分，综合分由权重自动合成。所有内容存放在一个 JSON 文件里，改数据即刻生效。</p>
+      <div class="stats" id="stats"></div>
+    </div>
+  </section>
+
+  <!-- Toolbar -->
+  <section class="toolbar-wrap">
+    <div class="wrap">
+      <div class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+          <input id="searchInput" type="search" placeholder="搜索名称、标签、地区…" autocomplete="off" aria-label="搜索" />
+        </label>
+
+        <div class="select-wrap">
+          <select id="sortSelect" aria-label="排序方式">
+            <option value="score">综合评分 ↓</option>
+            <option value="updated">最近更新 ↓</option>
+            <option value="price">起步价 ↑</option>
+            <option value="name">名称 A–Z</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="chips" id="categoryChips" role="tablist" aria-label="分类筛选"></div>
+
+      <div class="result-line">
+        <span id="resultCount">—</span>
+        <button id="clearFilters" class="link-btn" type="button" hidden>清除筛选</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Grid -->
+  <section class="wrap" id="gridSection">
+    <div class="grid" id="grid" aria-live="polite"></div>
+    <div class="empty" id="empty" hidden>
+      <div class="empty-mark">∅</div>
+      <h3>没有匹配的条目</h3>
+      <p>换个关键词，或者点上面的「清除筛选」重新看看。</p>
+    </div>
+  </section>
+
+  <!-- Method -->
+  <section class="wrap section-block" id="method">
+    <div class="section-head">
+      <h2>测评方法</h2>
+      <p>分数不是拍脑袋来的，下面这套权重就是综合分的计算依据。</p>
+    </div>
+    <div class="method-grid">
+      <div class="method-dims" id="methodDims"></div>
+      <div class="method-note">
+        <h3>怎么读这些分数</h3>
+        <p id="methodText">—</p>
+        <p class="muted-sm">维度分统一换算到 0–100，综合分 = Σ(维度分 × 权重)，再折算成 10 分制展示。想改权重，编辑 <code>data/items.json</code> 里的 <code>dimensions</code> 数组即可，全站会跟着变。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="wrap section-block" id="about">
+    <div class="section-head">
+      <h2>关于这个站</h2>
+    </div>
+    <div class="about-card">
+      <p id="aboutText">—</p>
+      <p class="muted-sm">这是一个纯静态模板：没有任何后端、没有数据库、不收集访客数据。所有条目信息在 <code>data/items.json</code> 里，推送到仓库后 GitHub Actions 会自动发布到 Pages。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><span id="footerBrand">ReviewHub</span> · <span id="footerUpdated">—</span></p>
+    <p class="muted-sm">评分与结论仅供参考，不构成购买建议。商标与品牌归各自所有者所有。</p>
+  </div>
+</footer>
+
+<!-- Compare bar -->
+<div class="compare-bar" id="compareBar" hidden>
+  <div class="wrap compare-inner">
+    <div class="compare-slots" id="compareSlots"></div>
+    <div class="compare-actions">
+      <button class="btn btn-ghost" id="compareClear" type="button">清空</button>
+      <button class="btn btn-primary" id="compareGo" type="button">开始对比</button>
+    </div>
+  </div>
+</div>
+
+<!-- Drawer -->
+<div class="overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-label="条目详情">
+  <div class="drawer-inner" id="drawerInner"></div>
+</aside>
+
+<!-- Compare modal -->
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-label="条目对比">
+  <div class="modal-card">
+    <header class="modal-head">
+      <h3>横向对比</h3>
+      <button class="icon-btn" id="modalClose" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+
+</body>
+</html>
